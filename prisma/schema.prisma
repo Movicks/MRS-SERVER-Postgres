@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String   @id @default(uuid())
+  email             String   @unique
+  name              String
+  passwordHash      String
+  passwordVersion   Int      @default(1)
+  roles             String[] @default(["patient"])
+  refreshTokenHash  String?
+  failedLoginCount  Int      @default(0)
+  lastLoginAt       DateTime?
+
+  reportsSent       DoctorReport[] @relation("DoctorReportSender")
+
+  @@map("users")
+}
+
+model Patient {
+  id              String   @id @default(uuid())
+  surname         String
+  firstname       String
+  middlename      String?
+  veteran         Boolean  @default(false)
+  serviceNumber   String?
+  rank            String?
+  membershipNumber String?
+  sex             String
+  age             Int
+  dateOfBirth     String
+  country         String
+  stateOfOrigin   String
+  lga             String?
+  address         String?
+  religion        String?
+  maritalStatus   String
+  phone           String
+  occupation      String?
+  genotype        String?
+  bloodGroup      String?
+  patientStatus   String   @default("active")
+  patientQueue    String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  nextOfKin       NextOfKin?
+  reports         DoctorReport[]
+
+  @@map("patients")
+}
+
+model NextOfKin {
+  id        String  @id @default(uuid())
+  name      String
+  relationship String
+  phone     String
+  address   String
+
+  patientId String  @unique
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@map("next_of_kin")
+}
+
+model DoctorReport {
+  id         String   @id @default(uuid())
+  patientId  String
+  senderId   String
+  text       String?
+  imageUrl   String?
+  replyToId  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  patient    Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  sender     User     @relation("DoctorReportSender", fields: [senderId], references: [id], onDelete: Cascade)
+  replyTo    DoctorReport? @relation("ReplyRelation", fields: [replyToId], references: [id])
+  replies    DoctorReport[] @relation("ReplyRelation")
+
+  @@index([patientId])
+  @@index([senderId])
+  @@map("doctor_reports")
+}
